@@ -1,0 +1,5 @@
+numpy
+matplotlib
+pytest>=8
+# optional, for the GPU timing path in benchmark_speed.py:
+# cupy-cuda12x
