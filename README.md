@@ -74,10 +74,39 @@ Full tables: [results/comparison.md](results/comparison.md).
 | 500 | 0.64 ms | 49 ms |
 | 1000 | 1.5 ms | 91 ms |
 
-The slot is 0.5 ms. PF in NumPy exceeds it somewhere between 100 and 500 users; this learned
-scheduler already exceeds it at 10. So the throughput gain above is not free, and it is the
-reason schedulers like cuMAC run on GPUs. `benchmark_speed.py --gpu` runs the same thing with
-CuPy; **I have not run it** (no NVIDIA GPU).
+The slot is 0.5 ms. On my laptop, PF in NumPy exceeds it somewhere between 100 and 500 users and
+this learned scheduler already exceeds it at 10. So the throughput gain above is not free.
+
+### The same thing on a GPU (RTX 5060, CPU and GPU on the same PC)
+
+A friend ran `benchmark_speed.py` and `benchmark_speed.py --gpu` on his PC (RTX 5060, CuPy).
+His CPU is different from my laptop's, so the CPU column differs from the table above; the fair
+comparison is CPU against GPU in this table.
+
+| users | PF, CPU | PF, GPU | learned, CPU | learned, GPU |
+|---|---|---|---|---|
+| 10 | 0.009 ms | 0.075 ms | 0.36 ms | 0.48 ms |
+| 50 | 0.020 ms | 0.040 ms | 2.6 ms | 0.44 ms |
+| 100 | 0.035 ms | 0.036 ms | 5.1 ms | 0.48 ms |
+| 500 | 0.43 ms | 0.084 ms | 29.8 ms | 1.5 ms |
+| 1000 | 1.1 ms | 0.052 ms | 87.9 ms | 3.0 ms |
+| 5000 | 14.1 ms | 0.22 ms | 844 ms | 16.1 ms |
+
+* **For a handful of users the GPU is slower** (10 users: PF 0.075 ms against 0.009 ms). Starting
+  GPU work costs a fixed amount.
+* **It breaks even around 100 users for PF and between 10 and 50 for the learned scheduler**, then pulls
+  away: at 1000 users the GPU is 22x faster for PF and 29x for the learned one.
+* **Against the 0.5 ms slot:** CPU PF stays under it up to about 500 users, GPU PF up to 5000
+  (0.4x). The learned scheduler fits on this CPU at 10 users (0.7x) but not at 50, and on the GPU up
+  to 100 users (0.95x of the slot, so barely). Neither gets near 500 users in budget.
+* **GPU PF is flat at 0.04 to 0.08 ms from 10 to 1000 users.** That is launch overhead, not
+  compute, so the small-user GPU numbers say little about the arithmetic.
+
+Caveats: one run of 30 repeats per cell on one machine, so the small numbers are noisy. The data
+is already on the GPU, so copying rates in and the decision out is not counted. This is plain
+CuPy, not a tuned kernel like cuMAC's. The decision is only part of a real slot. Raw tables:
+[results/speed_gpu.md](results/speed_gpu.md) and
+[results/speed_cpu_on_5060_pc.md](results/speed_cpu_on_5060_pc.md).
 
 ## Limits
 
